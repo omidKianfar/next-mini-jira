@@ -34,7 +34,7 @@ const ProfileComponent = () => {
   const isMobile = useIsMobile();
   const navigation = useNavigation();
 
-  const { saveUserProfile, user, changeStep, terialMode } = useAuth();
+  const { saveUserProfile, user, changeStep, logout, terialMode } = useAuth();
   const { processImage } = useImageProcessor();
 
   const { progress, reset, upload, uploading } = useFileUploader({
@@ -128,7 +128,7 @@ const ProfileComponent = () => {
 
   const clickHandler = async () => {
     await terialMode({ userId: user?.userId as string });
-
+    await logout();
     changeStep('0');
   };
 
