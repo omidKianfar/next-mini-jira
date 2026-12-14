@@ -21,7 +21,10 @@ export const useRequirePaymentStatus = () => {
     const payment = user.payment;
 
     if (payment?.freeTrialEnabled) {
-      if (payment.trialEnd && now.isAfter(payment.trialEnd)) {
+      if (
+        payment.trialEnd &&
+        now.isAfter(dayjs(payment.trialEnd).endOf('day'))
+      ) {
         navigation.payment();
         return;
       }
@@ -30,7 +33,7 @@ export const useRequirePaymentStatus = () => {
     }
 
     if (payment?.endAt) {
-      if (now.isAfter(payment.endAt)) {
+      if (now.isAfter(dayjs(payment.endAt).endOf('day'))) {
         navigation.payment();
         return;
       }
