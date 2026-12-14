@@ -278,7 +278,14 @@ export const useAuthActions = ({
       });
 
       navigation.signin();
-    } catch (error) {}
+    } catch (error: any) {
+      enqueueSnackbar(
+        error?.message || 'Could not log out. Please try again.',
+        {
+          variant: 'error',
+        }
+      );
+    }
   };
 
   const saveUserProfile = async ({ userId, data }: UserProfileType) => {
@@ -314,6 +321,7 @@ export const useAuthActions = ({
     try {
       const data = {
         payment: {
+          ...state.user?.payment,
           freeTrialEnabled: true,
           trialEnd: dayjs().add(10, 'day').format('YYYY-MM-DD'),
         },
