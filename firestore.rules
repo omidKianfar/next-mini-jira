@@ -1,0 +1,135 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- Helpers ----------
+    function userDocPath(uid) {
+      return /databases/$(database)/documents/users/$(uid);
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && exists(userDocPath(request.auth.uid))
+        && get(userDocPath(request.auth.uid)).data.userType == 'admin';
+    }
+
+    // Demo guest admin can view admin panel & test support chat,
+    // but CANNOT activate/deactivate users even outside the UI.
+    function isRealAdmin() {
+      return isAdmin()
+        && get(userDocPath(request.auth.uid)).data.isGuest != true;
+    }
+
+    function isMessageSender(chatId) {
+      return (
+        isOwner(chatId)
+        && resource.data.senderId == request.auth.uid
+        && resource.data.senderType == 'client'
+      ) || (
+        isAdmin()
+        && resource.data.senderId == 'admin'
+        && resource.data.senderType == 'admin'
+      );
+    }
+
+    // ---------- Users ----------
+    match /users/{userId} {
+      // Owner can read own profile; admins (including guest admin) can list/read users.
+      allow read: if isOwner(userId) || isAdmin();
+
+      // On signup, users can only create a normal, active, non-guest client account
+      // without pre-granted paid or trial status.
+      allow create: if isOwner(userId)
+        && request.resource.data.userId == userId
+        && request.resource.data.userType == 'client'
+        && request.resource.data.isActive == true
+        && request.resource.data.isGuest == false
+        && request.resource.data.payment.isPaid != true
+        && request.resource.data.payment.freeTrialEnabled != true;
+
+      // Owner can update profile fields ONLY (cannot touch userType, isActive, isGuest, userId, email, createdAt).
+      // TODO (Phase 2 - Stripe Webhook): remove 'payment' from this allowlist once
+      // payment & trial writes move to a server-side API route using Firebase Admin SDK.
+      allow update: if (
+        isOwner(userId)
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['userName', 'photo', 'birthday', 'payment'])
+      ) || (
+        isRealAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['isActive'])
+      );
+
+      // Never allow clients to delete user documents.
+      allow delete: if false;
+    }
+
+    // ---------- Tasks ----------
+    match /tasks/{taskId} {
+      allow create: if isSignedIn()
+        && request.resource.data.userId == request.auth.uid;
+
+      allow read: if isSignedIn()
+        && resource != null
+        && resource.data.userId == request.auth.uid;
+
+      // Owner can update own task, but cannot reassign ownership (userId).
+      allow update: if isSignedIn()
+        && resource != null
+        && resource.data.userId == request.auth.uid
+        && request.resource.data.userId == resource.data.userId;
+
+      // Only the owner can delete their own task.
+      allow delete: if isSignedIn()
+        && resource != null
+        && resource.data.userId == request.auth.uid;
+    }
+
+    // ---------- Support Chat ----------
+    match /chat/{chatId} {
+      // Only the chat owner (userId == chatId) or an admin can read/create/update the thread doc.
+      allow read, create, update: if isOwner(chatId) || isAdmin();
+      allow delete: if false;
+
+      match /message/{messageId} {
+        allow read: if isOwner(chatId) || isAdmin();
+
+        // Client cannot impersonate 'admin'; admin sends as 'admin'.
+        allow create: if (
+          isOwner(chatId)
+          && request.resource.data.chatId == chatId
+          && request.resource.data.senderId == request.auth.uid
+          && request.resource.data.senderType == 'client'
+        ) || (
+          isAdmin()
+          && request.resource.data.chatId == chatId
+          && request.resource.data.senderId == 'admin'
+          && request.resource.data.senderType == 'admin'
+        );
+
+        // Either participant can mark messages as read (read-only change);
+        // only the original sender can edit message text/updatedAt.
+        allow update: if (
+          (isOwner(chatId) || isAdmin())
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['read'])
+        ) || (
+          isMessageSender(chatId)
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['text', 'updatedAt'])
+        );
+
+        // Only the original sender can delete a message.
+        allow delete: if isMessageSender(chatId);
+      }
+    }
+  }
+}
