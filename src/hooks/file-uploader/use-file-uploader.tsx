@@ -6,14 +6,8 @@ import { validateFile } from './validate-file';
 import { deleteFile } from './delete-file';
 import { uploadWithProgress } from './upload-with-progress';
 import { detectFileType, getFolderFromType } from './helpers';
-import { fileType, uploadProps } from './type';
-
-type FileUploaderOptions = {
-  accept?: string[];
-  except?: string[];
-  signedUrlExpiresIn?: number;
-  maxSizeMB?: number;
-};
+import { fileType, FileUploaderOptions, uploadProps } from './type';
+import { primeSignedUrlCache } from './use-signed-url/prime-signed-url-cache';
 
 export function useFileUploader(options: FileUploaderOptions = {}) {
   const xhrRef = useRef<XMLHttpRequest | null>(null);
@@ -21,7 +15,7 @@ export function useFileUploader(options: FileUploaderOptions = {}) {
   const {
     accept = null,
     except = null,
-    signedUrlExpiresIn = 60 * 60 * 24 * 7,
+    signedUrlExpiresIn = 60 * 60,
     maxSizeMB = 100,
   } = options;
 
@@ -45,6 +39,7 @@ export function useFileUploader(options: FileUploaderOptions = {}) {
 
       if (validationError) {
         setError(validationError);
+
         return null;
       }
 
@@ -81,6 +76,7 @@ export function useFileUploader(options: FileUploaderOptions = {}) {
       }
 
       setUploading(true);
+      let uploadedPath: string | null = null;
 
       try {
         const { data, error: signedErr } = await supabase.storage
@@ -90,6 +86,7 @@ export function useFileUploader(options: FileUploaderOptions = {}) {
         if (signedErr) throw signedErr;
 
         const rp = data.path;
+        uploadedPath = rp;
         setRealPath(rp);
 
         await uploadWithProgress({
@@ -105,13 +102,27 @@ export function useFileUploader(options: FileUploaderOptions = {}) {
 
         if (urlErr) throw urlErr;
 
+        primeSignedUrlCache({
+          path: rp,
+          url: signedUrlData.signedUrl,
+          ttlSeconds: signedUrlExpiresIn,
+        });
+
         setUrl(signedUrlData.signedUrl);
-        return signedUrlData.signedUrl;
+
+        return rp;
       } catch (err: any) {
-        await deleteFile({ path: realPath });
+        if (uploadedPath) {
+          await deleteFile({ path: uploadedPath });
+        }
 
         setRealPath(null);
-        setError(err.message ?? 'Upload failed');
+        setUrl(null);
+
+        if (err?.name !== 'AbortError') {
+          setError(err?.message ?? 'Upload failed');
+        }
+
         return null;
       } finally {
         setUploading(false);

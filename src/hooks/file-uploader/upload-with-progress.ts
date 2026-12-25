@@ -1,9 +1,5 @@
-interface uploadWithProgressProps {
-  signedUrl: string;
-  file: File;
-  onProgress: (p: number) => void;
-  xhrRef: React.MutableRefObject<XMLHttpRequest | null>;
-}
+import { uploadWithProgressProps } from './type';
+
 export function uploadWithProgress({
   signedUrl,
   file,
@@ -12,13 +8,13 @@ export function uploadWithProgress({
 }: uploadWithProgressProps): Promise<void> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
-    xhrRef.current = xhr;
 
-    let abortedByUser = false;
+    xhrRef.current = xhr;
 
     xhr.upload.onprogress = (event) => {
       if (event.lengthComputable) {
         const percent = Math.round((event.loaded / event.total) * 100);
+
         onProgress(percent);
       }
     };
@@ -26,22 +22,18 @@ export function uploadWithProgress({
     xhr.onload = () => {
       if (xhr.status >= 200 && xhr.status < 300) {
         onProgress(100);
+
         resolve();
       } else {
-        reject(new Error('Upload failed'));
+        reject(new Error(`Upload failed with status ${xhr.status}`));
       }
     };
 
     xhr.onabort = () => {
-      abortedByUser = true;
-      resolve();
+      reject(new DOMException('Upload aborted', 'AbortError'));
     };
 
     xhr.onerror = () => {
-      if (abortedByUser || xhr.status === 0) {
-        return resolve();
-      }
-
       reject(new Error('Network error during upload'));
     };
 
