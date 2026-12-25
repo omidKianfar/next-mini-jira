@@ -2,6 +2,15 @@ import { Element, Node, Text } from 'slate';
 import escapeHTML from 'escape-html';
 import { CustomElement, CustomText } from '../type';
 
+const ALLOWED_TEXT_ALIGN = new Set(['left', 'center', 'right', 'justify']);
+const UNSAFE_CSS_VALUE_PATTERN = /url\s*\(|expression\s*\(|javascript:|[{}\\;<>]/i;
+
+const sanitizeCssValue = (value: string): string | null => {
+  const trimmed = value.trim();
+  if (!trimmed || UNSAFE_CSS_VALUE_PATTERN.test(trimmed)) return null;
+  return escapeHTML(trimmed);
+};
+
 export const Serialize = (node: Node): string => {
   if (Text.isText(node)) {
     let string = escapeHTML(node.text);
@@ -23,16 +32,21 @@ export const Serialize = (node: Node): string => {
       let styleAttributes = '';
 
       if (textNode.fontFamily) {
-        styleAttributes += `font-family: ${textNode.fontFamily};`;
+        const safeFont = sanitizeCssValue(textNode.fontFamily);
+        if (safeFont) styleAttributes += `font-family: ${safeFont};`;
       }
       if (textNode.color) {
-        styleAttributes += `color: ${textNode.color};`;
+        const safeColor = sanitizeCssValue(textNode.color);
+        if (safeColor) styleAttributes += `color: ${safeColor};`;
       }
       if (textNode.backgroundColor) {
-        styleAttributes += `background-color: ${textNode.backgroundColor};`;
+        const safeBg = sanitizeCssValue(textNode.backgroundColor);
+        if (safeBg) styleAttributes += `background-color: ${safeBg};`;
       }
 
-      string = `<span style="${styleAttributes}">${string}</span>`;
+      if (styleAttributes) {
+        string = `<span style="${styleAttributes}">${string}</span>`;
+      }
     }
 
     return string;
@@ -45,9 +59,11 @@ export const Serialize = (node: Node): string => {
       .map((n: Node) => Serialize(n))
       .join('');
 
-    const style = elementNode.align
-      ? ` style="text-align: ${elementNode.align};"`
-      : '';
+    const safeAlign =
+      elementNode.align && ALLOWED_TEXT_ALIGN.has(elementNode.align)
+        ? elementNode.align
+        : null;
+    const style = safeAlign ? ` style="text-align: ${safeAlign};"` : '';
 
     switch (elementNode.type) {
       case 'paragraph':
