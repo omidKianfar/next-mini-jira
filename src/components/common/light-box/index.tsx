@@ -1,6 +1,9 @@
+'use client';
+
 import { useState } from 'react';
 import Lightbox from 'yet-another-react-lightbox';
 import Zoom from 'yet-another-react-lightbox/plugins/zoom';
+import { useSignedUrl } from '@/src/hooks/file-uploader/use-signed-url';
 import 'yet-another-react-lightbox/styles.css';
 
 interface LightBoxProps {
@@ -11,13 +14,15 @@ interface LightBoxProps {
 const LightBoxComponent = ({ children, url }: LightBoxProps) => {
   const [open, setOpen] = useState<boolean>(false);
 
+  const resolvedUrl = useSignedUrl(url);
+
   return (
     <>
       <Lightbox
-        open={open}
+        open={open && Boolean(resolvedUrl)}
         close={() => setOpen(false)}
         plugins={[Zoom]}
-        slides={[{ src: url as string }]}
+        slides={resolvedUrl ? [{ src: resolvedUrl }] : []}
         render={{
           buttonPrev: () => null,
           buttonNext: () => null,

@@ -30,9 +30,20 @@ const UploadMenuComponent = ({ fileUploader }: UploadMenuComponentProps) => {
 
   const isCancelledRef = useRef(false);
 
-  const { cancel, error, fileType, progress, reset, upload, uploading, url } =
-    fileUploader;
+  const {
+    cancel,
+    error,
+    fileType,
+    progress,
+    realPath,
+    reset,
+    upload,
+    uploading,
+    url,
+  } = fileUploader;
+
   const { processImage } = useImageProcessor({ size: 1024 });
+
   const {
     compressVideo,
     isCompressing,
@@ -61,6 +72,7 @@ const UploadMenuComponent = ({ fileUploader }: UploadMenuComponentProps) => {
       isCancelledRef.current = false;
 
       let finalFile = file;
+
       try {
         if (file.type.startsWith('image/')) {
           finalFile = await processImage(file);
@@ -83,7 +95,7 @@ const UploadMenuComponent = ({ fileUploader }: UploadMenuComponentProps) => {
   );
 
   const handleSave = () => {
-    methods.setValue('fileUrl', url);
+    methods.setValue('fileUrl', realPath ?? url);
   };
 
   const handleCancel = () => {
@@ -107,7 +119,10 @@ const UploadMenuComponent = ({ fileUploader }: UploadMenuComponentProps) => {
         },
       };
 
-      sendChatMessage({ user: userMessage as MyUserType, message: message });
+      await sendChatMessage({
+        user: userMessage as MyUserType,
+        message: message,
+      });
 
       reset();
     } catch (error: any) {

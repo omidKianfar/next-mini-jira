@@ -12,11 +12,12 @@ import { ChatMessage, UserType } from '@/src/types/global';
 export const MyVideo = lazy(
   () => import('@/src/components/atom/video-component')
 );
+
 export const LightBoxComponent = lazy(
   () => import('@/src/components/common/light-box')
 );
-const WaveformPlayer = lazy(() => import('../recorder/wave-form-player'));
 
+const WaveformPlayer = lazy(() => import('../recorder/wave-form-player'));
 interface ChatMessageItemProps {
   message: ChatMessage;
   handleTemplateSelect?: (text: string) => void;
@@ -40,6 +41,7 @@ const ChatMessageItem = ({
     deleteChatMessage({
       userId: message.chatId as string,
       messageId: message.id as string,
+      attachmentPath: message.attachment?.fileUrl,
     });
   };
 

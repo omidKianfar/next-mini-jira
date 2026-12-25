@@ -5,6 +5,7 @@ import { Task } from '@/src/types/global';
 interface FetchTaskProps {
   taskId: string;
 }
+
 export const fetchTask = async ({
   taskId,
 }: FetchTaskProps): Promise<Task | null> => {
@@ -23,8 +24,8 @@ export const fetchTask = async ({
     tag: data.tag ?? '',
     createdAt: data.createdAt ?? '',
     attachment: {
-      fileUrl: data?.fileUrl ?? '',
-      fileType: data?.fileType ?? '',
+      fileUrl: data?.attachment?.fileUrl ?? data?.fileUrl ?? '',
+      fileType: data?.attachment?.fileType ?? data?.fileType ?? '',
     },
     userId: data.userId ?? '',
   };

@@ -1,4 +1,8 @@
+'use client';
+
 import Image from 'next/image';
+import { useSignedUrl } from '@/src/hooks/file-uploader/use-signed-url';
+
 interface MyImageProps {
   src: string;
   alt?: string;
@@ -24,19 +28,23 @@ const MyImage = ({
   priority,
   onClick,
 }: MyImageProps) => {
+  const resolvedSrc = useSignedUrl(src);
+
   return (
     <div className={wrapperClass}>
-      <Image
-        src={src}
-        alt={alt || ''}
-        width={width}
-        height={height}
-        fill={fill}
-        className={className}
-        onClick={onClick}
-        sizes={sizes}
-        priority={priority}
-      />
+      {resolvedSrc ? (
+        <Image
+          src={resolvedSrc}
+          alt={alt || ''}
+          width={width}
+          height={height}
+          fill={fill}
+          className={className}
+          onClick={onClick}
+          sizes={sizes}
+          priority={priority}
+        />
+      ) : null}
     </div>
   );
 };

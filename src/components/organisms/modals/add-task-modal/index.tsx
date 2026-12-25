@@ -32,10 +32,19 @@ const AddTask = ({ handleClose }: Pick<AddTaskProps, 'handleClose'>) => {
     cancelCompression,
   } = useVideoProcessor();
 
-  const { cancel, error, fileType, progress, reset, upload, uploading, url } =
-    useFileUploader({
-      accept: ['image/*', 'video/*'],
-    });
+  const {
+    cancel,
+    error,
+    fileType,
+    progress,
+    realPath,
+    reset,
+    upload,
+    uploading,
+    url,
+  } = useFileUploader({
+    accept: ['image/*', 'video/*'],
+  });
 
   const [loading, setLoading] = useState<boolean>(false);
   const [number, setNumber] = useState<number>(0);
@@ -81,7 +90,7 @@ const AddTask = ({ handleClose }: Pick<AddTaskProps, 'handleClose'>) => {
   );
 
   const handleSave = () => {
-    methods.setValue('attachment.fileUrl', url);
+    methods.setValue('attachment.fileUrl', realPath ?? url);
     setNumber(0);
   };
 

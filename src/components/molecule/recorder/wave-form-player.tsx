@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import WaveSurfer from 'wavesurfer.js';
+import { useSignedUrl } from '@/src/hooks/file-uploader/use-signed-url';
 import ButtonFreeClass from '../../atom/buttons-component/button-free-class';
 import MyIcon from '../../atom/icon-components';
 
@@ -10,6 +11,7 @@ interface WaveformPlayerProps {
 }
 
 const WaveformPlayer = ({ audioUrl }: WaveformPlayerProps) => {
+  const resolvedAudioUrl = useSignedUrl(audioUrl);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const wavesurferRef = useRef<WaveSurfer | null>(null);
 
@@ -55,10 +57,10 @@ const WaveformPlayer = ({ audioUrl }: WaveformPlayerProps) => {
   }, []);
 
   useEffect(() => {
-    if (audioUrl && wavesurferRef.current) {
-      wavesurferRef.current.load(audioUrl).catch(() => {});
+    if (resolvedAudioUrl && wavesurferRef.current) {
+      wavesurferRef.current.load(resolvedAudioUrl).catch(() => {});
     }
-  }, [audioUrl]);
+  }, [resolvedAudioUrl]);
 
   const playPause = (): void => {
     setStopRecorder(!stopRecorder);

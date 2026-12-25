@@ -16,7 +16,8 @@ import {
 const RecorderComponent = lazy(() => import('../recorder/recorder-component'));
 
 const VoiceMenuComponent = ({ fileUploader }: UploadMenuComponentProps) => {
-  const { cancel, error, fileType, reset, uploading, url } = fileUploader;
+  const { cancel, error, fileType, realPath, reset, uploading, url } =
+    fileUploader;
   const params = useSearchParams();
   const reciverId = params.get('chatId');
 
@@ -41,12 +42,12 @@ const VoiceMenuComponent = ({ fileUploader }: UploadMenuComponentProps) => {
         text: '',
         senderType: admin ? UserType.Admin : UserType.Client,
         attachment: {
-          fileUrl: url,
+          fileUrl: realPath ?? url,
           fileType: fileType,
         },
       };
 
-      sendChatMessage({ user: userMessage as MyUserType, message: message });
+      await sendChatMessage({ user: userMessage as MyUserType, message: message });
 
       reset();
     } catch (error: any) {
