@@ -1,6 +1,7 @@
 import { lazy, Suspense, useState } from 'react';
 import { useAuth } from '@/src/hooks/auth/use-auth';
 import { deleteChatMessage } from '@/src/libs/chat/delete-message';
+import { sanitizeRichText } from '@/src/utils/sanitize-html/sanitize-rich-text';
 import MyImage from '../../atom/image-components';
 import MyIcon from '../../atom/icon-components';
 import ModalContainer from '../../common/modal-container';
@@ -122,7 +123,9 @@ const ChatMessageItem = ({
         ) : (
           <div
             className={`prose prose-sm break-words border-2 p-2 shadow-md ${currentUser ? 'rounded-t-lg border-b-0 border-primary-400 bg-primary-100' : 'rounded-lg border-warning-400 bg-warning-100'}`}
-            dangerouslySetInnerHTML={{ __html: message.text as string }}
+            dangerouslySetInnerHTML={{
+              __html: sanitizeRichText(message.text ?? ''),
+            }}
           />
         )}
 
@@ -158,6 +161,7 @@ const ChatMessageItem = ({
               ? message.attachment.fileType
               : message.text
           }
+          isHtml={!message.attachment?.fileType}
         />
       </ModalContainer>
     </div>

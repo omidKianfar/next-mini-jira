@@ -4,6 +4,7 @@ import { useNavigation } from '@/src/hooks/navigation/use-navigation';
 import { MessgesRead } from '@/src/libs/chat/read-message';
 import UnSeenMessageCalc from '@/src/utils/unseen-calc';
 import { stringSlicer } from '@/src/utils/string-slicer';
+import { stripHtmlToText } from '@/src/utils/sanitize-html/strip-Html-to-text';
 import MyImage from '../../atom/image-components';
 import MyIcon from '../../atom/icon-components';
 import { chatSidebarProps, UserType } from '@/src/types/global';
@@ -74,15 +75,12 @@ const AdminSupportUserCard = ({
             attachment
           </div>
         ) : (
-          <div
-            className="prose prose-sm break-words text-label"
-            dangerouslySetInnerHTML={{
-              __html: stringSlicer({
-                string: chat.message.lastMessageText as string,
-                slice: 20,
-              }),
-            }}
-          ></div>
+          <div className="prose prose-sm break-words text-label">
+            {stringSlicer({
+              string: stripHtmlToText(chat.message.lastMessageText ?? ''),
+              slice: 20,
+            })}
+          </div>
         )}
       </div>
 

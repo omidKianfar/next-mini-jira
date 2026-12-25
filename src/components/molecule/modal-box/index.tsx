@@ -1,6 +1,7 @@
 'use client';
 
 import { stringSlicer } from '@/src/utils/string-slicer';
+import { sanitizeRichText } from '@/src/utils/sanitize-html/sanitize-rich-text';
 import ButtonFreeClass from '../../atom/buttons-component/button-free-class';
 import { MyUserType } from '@/src/types/global';
 
@@ -13,6 +14,7 @@ interface ModalComponentProps {
   isActive?: boolean;
   user?: MyUserType | null;
   loading?: boolean;
+  isHtml?: boolean;
 }
 
 const ModalBoxComponent = ({
@@ -24,6 +26,7 @@ const ModalBoxComponent = ({
   isActive,
   user,
   loading,
+  isHtml = false,
 }: ModalComponentProps) => {
   if (!description || !title) return null;
 
@@ -33,10 +36,16 @@ const ModalBoxComponent = ({
         {stringSlicer({ string: title, slice: 50 })}
       </h1>
 
-      <div
-        className="prose prose-sm mb-6 mt-4 max-w-none break-words rounded-xl border border-gray-100 bg-gray-50 p-4 text-bodySm leading-relaxed text-gray-600"
-        dangerouslySetInnerHTML={{ __html: description }}
-      />
+      {isHtml ? (
+        <div
+          className="prose prose-sm mb-6 mt-4 max-w-none break-words rounded-xl border border-gray-100 bg-gray-50 p-4 text-bodySm leading-relaxed text-gray-600"
+          dangerouslySetInnerHTML={{ __html: sanitizeRichText(description) }}
+        />
+      ) : (
+        <div className="prose prose-sm mb-6 mt-4 max-w-none break-words rounded-xl border border-gray-100 bg-gray-50 p-4 text-bodySm leading-relaxed text-gray-600">
+          {description}
+        </div>
+      )}
 
       <div className="flex flex-wrap-reverse items-center justify-end gap-3 lg:justify-center">
         <ButtonFreeClass
