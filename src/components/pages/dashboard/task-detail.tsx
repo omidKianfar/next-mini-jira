@@ -76,7 +76,10 @@ const TaskDetailComponent = () => {
     try {
       setDeleting(true);
 
-      await deleteTask({ taskId: taskId! });
+      await deleteTask({
+        taskId: taskId!,
+        attachmentPath: task?.attachment?.fileUrl,
+      });
 
       enqueueSnackbar(`Todo delted successfully`, {
         variant: 'success',
