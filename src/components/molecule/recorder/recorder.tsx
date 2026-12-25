@@ -12,17 +12,26 @@ interface RecorderProps {
 
 const Recorder = ({ fileUploader }: RecorderProps) => {
   const recorderRef = useRef<RecordRTC | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
 
   const [recording, setRecording] = useState<boolean>(false);
   const [time, setTime] = useState<number>(0);
   const [duration, setDuration] = useState<number>(0);
 
+  const stopStream = () => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+    }
+  };
+
   const startRecording = async (): Promise<void> => {
     if (typeof window === 'undefined' || !navigator.mediaDevices) return;
 
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      streamRef.current = stream;
 
       const recorder = new RecordRTC(stream, {
         type: 'audio',
@@ -42,7 +51,10 @@ const Recorder = ({ fileUploader }: RecorderProps) => {
       intervalRef.current = setInterval(() => {
         setTime((prev) => prev + 1);
       }, 1000);
-    } catch (err) {}
+    } catch (err) {
+      stopStream();
+      console.error('Failed to start recording:', err);
+    }
   };
 
   const stopRecording = (): void => {
@@ -54,8 +66,11 @@ const Recorder = ({ fileUploader }: RecorderProps) => {
     setDuration(time);
 
     if (recorderRef.current) {
-      recorderRef.current.stopRecording(async () => {
-        const blob = recorderRef.current!.getBlob();
+      const recorder = recorderRef.current;
+      recorder.stopRecording(async () => {
+        const blob = recorder.getBlob();
+        stopStream();
+        recorderRef.current = null;
 
         const file = new File([blob], 'voice-recording.wav', {
           type: 'audio/wav',
@@ -63,17 +78,26 @@ const Recorder = ({ fileUploader }: RecorderProps) => {
 
         try {
           await fileUploader.upload({ file: file });
-        } catch (error) {}
+        } catch (error) {
+          console.error('Failed to upload recording:', error);
+        }
 
         setRecording(false);
         setTime(0);
       });
+    } else {
+      stopStream();
     }
   };
 
   useEffect(() => {
     return () => {
       if (intervalRef.current) clearInterval(intervalRef.current);
+      if (recorderRef.current) {
+        recorderRef.current.destroy();
+        recorderRef.current = null;
+      }
+      stopStream();
     };
   }, []);
 
