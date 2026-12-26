@@ -22,16 +22,23 @@ const SupportComponent = () => {
   const [editMessageId, setEditMessageId] = useState<string | null>(null);
   const [Menu, setMenu] = useState<MenuType>('text');
 
-  const isAdmin = user?.userType == UserType.Admin;
+  const isAdmin = user?.userType === UserType.Admin;
+  const activeChatId = !isAdmin ? user?.userId : chat.chatId;
 
   useEffect(() => {
+    if (!activeChatId) return;
+
     MessgesRead({
-      chatId: !isAdmin ? (user?.userId as string) : (chat.chatId as string),
+      chatId: activeChatId,
       senderType: !isAdmin ? UserType.Admin : UserType.Client,
     });
+  }, [activeChatId, isAdmin, chat.messages.length]);
+
+  useEffect(() => {
+    if (!activeChatId) return;
 
     resetEditor();
-  }, [chat]);
+  }, [activeChatId]);
 
   const handleTemplateSelect = (content: string) => {
     setEditorOutput?.(content);
