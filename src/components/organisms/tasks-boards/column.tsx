@@ -10,23 +10,24 @@ const ColumnComponent = ({ id, children }: ColumnProps) => {
   const { setNodeRef, isOver } = useDroppable({ id });
 
   const ChildrenArray = Array.isArray(children);
-
   const storageKey = `column-collapse-${id}`;
 
-  const [show, setShow] = useState<boolean>(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem(storageKey);
-      return saved === null ? true : saved === 'true';
-    }
-    return true;
-  });
+  const [show, setShow] = useState<boolean>(true);
 
   useEffect(() => {
-    localStorage.setItem(storageKey, String(show));
-  }, [show, storageKey]);
+    const saved = localStorage.getItem(storageKey);
+
+    if (saved !== null) {
+      setShow(saved === 'true');
+    }
+  }, [storageKey]);
 
   const toggleCollapse = () => {
-    setShow((prev) => !prev);
+    setShow((prev) => {
+      const next = !prev;
+      localStorage.setItem(storageKey, String(next));
+      return next;
+    });
   };
 
   return (
@@ -35,9 +36,6 @@ const ColumnComponent = ({ id, children }: ColumnProps) => {
       className={`h-auto w-full rounded-xl border border-primary-300 shadow-md transition lg:h-full lg:w-80 ${
         isOver ? 'bg-primary-200' : 'bg-white'
       }`}
-      style={{
-        touchAction: 'none',
-      }}
     >
       <div
         className={`relative flex items-center justify-center gap-2 ${!show ? 'rounded-lg' : 'rounded-t-xl'} bg-gradient-to-r from-primary-500 via-primary-400 to-primary-500 p-2 text-center font-bold capitalize text-white shadow-sm`}
