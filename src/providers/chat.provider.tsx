@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, ReactNode, useEffect, useState } from 'react';
+import { createContext, ReactNode, useEffect, useMemo, useState } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useAuth } from '../hooks/auth/use-auth';
 import { useUserListenerById } from '../hooks/users/use-user-listener-by-id';
@@ -18,38 +18,52 @@ export const ChatContext = createContext<ChatContextType | undefined>(
 
 export const ChatProvider = ({ children }: { children: ReactNode }) => {
   const pathname = usePathname();
-  const searchParams = typeof window !== 'undefined' ? useSearchParams() : null;
-  const chatId = searchParams?.get('chatId');
+  const searchParams = useSearchParams();
+  const chatId = searchParams.get('chatId');
 
   const { user: currentUser } = useAuth();
-  const { user: userChat } = useUserListenerById(chatId as string);
+
+  const isAdminChatRoute =
+    currentUser?.userType === UserType.Admin &&
+    pathname.includes('/admin/support/chat');
+
+  const { user: userChat } = useUserListenerById(
+    isAdminChatRoute ? chatId : null
+  );
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
 
   useEffect(() => {
-    if (!currentUser) return;
+    if (!currentUser) {
+      setMessages([]);
+      return;
+    }
 
-    const finalUser =
-      currentUser?.userType === UserType.Admin &&
-      pathname.includes('/admin/support/chat')
-        ? (userChat as MyUserType)
-        : (currentUser as MyUserType);
+    const finalUser = isAdminChatRoute
+      ? (userChat as MyUserType | null)
+      : (currentUser as MyUserType | null);
 
-    const onReceive = (messages: ChatMessage[]) => {
-      setMessages(messages);
-    };
+    if (!finalUser?.userId) {
+      setMessages([]);
+      return;
+    }
 
     const unsubscribeFirestore = ChatMessagesListener({
       user: finalUser,
-      onReceive: onReceive,
+      onReceive: (nextMessages) => {
+        setMessages(nextMessages);
+      },
     });
 
     return () => unsubscribeFirestore();
-  }, [currentUser, userChat]);
+  }, [currentUser, userChat, isAdminChatRoute]);
+
+  const contextValue = useMemo(
+    () => ({ messages, chatId, userChat }),
+    [messages, chatId, userChat]
+  );
 
   return (
-    <ChatContext.Provider value={{ messages, chatId, userChat }}>
-      {children}
-    </ChatContext.Provider>
+    <ChatContext.Provider value={contextValue}>{children}</ChatContext.Provider>
   );
 };
